@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada usuario autenticado con Google (via Firebase Auth) solo puede
+    // leer/escribir su propio documento, identificado por su uid de Firebase.
+    // Esto aísla los datos de cada profesional: nadie puede ver ni modificar
+    // los pacientes de otro usuario, aunque ambos estén "allowlisteados" en la app.
+    match /hcpl_users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Cualquier otra colección/documento: denegado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
