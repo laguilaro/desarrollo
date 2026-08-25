@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HCPL Manager — Historias Clínicas Personales</title>
+<title>HCT Manager — Historia Clínica Transversal</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -188,13 +188,13 @@ body{background:var(--bg);margin:0;color:var(--text);}
 <div id="login-screen">
   <div class="login-left">
     <div class="logo">⚕</div>
-    <h1>HCPL Manager</h1>
-    <p>Sistema de gestión de Historias Clínicas Personales Longitudinales</p>
+    <h1>HCT Manager</h1>
+    <p>Sistema de gestión de Historias Clínicas Transversales</p>
     <div class="features">
       <div class="feat"><i class="bi bi-file-medical"></i><span>Historias clínicas completas en Word</span></div>
       <div class="feat"><i class="bi bi-google"></i><span>Sincronización automática con Google Drive</span></div>
       <div class="feat"><i class="bi bi-shield-lock"></i><span>Acceso restringido por cuenta de Google</span></div>
-      <div class="feat"><i class="bi bi-clock-history"></i><span>Registro longitudinal de consultas</span></div>
+      <div class="feat"><i class="bi bi-clock-history"></i><span>Registro transversal de consultas</span></div>
     </div>
   </div>
   <div class="login-right">
@@ -240,7 +240,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
     <div class="sb-logo">
       <div class="sb-icon">⚕</div>
       <div>
-        <div class="sb-title">HCPL Manager</div>
+        <div class="sb-title">HCT Manager</div>
         <div class="sb-sub">Historias Clínicas</div>
       </div>
     </div>
@@ -425,7 +425,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
       <div class="d-flex gap-2 flex-wrap">
         <button class="btn btn-outline-secondary btn-sm" onclick="showPage('pacientes')"><i class="bi bi-arrow-left me-1"></i>Volver</button>
         <button class="btn btn-outline-primary btn-sm" onclick="startConsulta()"><i class="bi bi-clipboard-plus me-1"></i>Nueva Consulta</button>
-        <button class="btn btn-primary btn-sm" onclick="downloadHCPL()"><i class="bi bi-file-word me-1"></i>Descargar HCPL</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadHCT()"><i class="bi bi-file-word me-1"></i>Descargar HCT</button>
         <button class="btn btn-success btn-sm" onclick="saveToDrive()"><i class="bi bi-google me-1"></i>Guardar en Drive</button>
       </div>
     </div>
@@ -527,10 +527,10 @@ body{background:var(--bg);margin:0;color:var(--text);}
     s.src = src;
     s.onerror = function() {
       if (fallback) {
-        console.warn('[HCPL] docx CDN falló (' + src + '), intentando alternativa...');
+        console.warn('[HCT] docx CDN falló (' + src + '), intentando alternativa...');
         var s2 = document.createElement('script');
         s2.src = fallback;
-        s2.onerror = function(){ console.error('[HCPL] Ambos CDN fallaron. Sin internet?'); };
+        s2.onerror = function(){ console.error('[HCT] Ambos CDN fallaron. Sin internet?'); };
         document.head.appendChild(s2);
       }
     };
@@ -550,7 +550,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
 
 <script>
 // ═══════════════════════════════════════════════════════════
-// FIREBASE (Auth + Firestore) — base de datos real de HCPL Manager
+// FIREBASE (Auth + Firestore) — base de datos real de HCT Manager
 // ═══════════════════════════════════════════════════════════
 const firebaseConfig = {
   apiKey: "AIzaSyCbqiKJ0Ai5or-F0A0f38RxaRlRxvlR0Yc",
@@ -569,7 +569,7 @@ try{
   fbAuth.onAuthStateChanged(user=>{
     if(user && !fbUid){ fbUid = user.uid; loadFromFirestore(); }
   });
-}catch(e){ console.error('[HCPL] Error inicializando Firebase:', e); }
+}catch(e){ console.error('[HCT] Error inicializando Firebase:', e); }
 
 function fsDocRef(){ return (fbDb && fbUid) ? fbDb.collection('hcpl_users').doc(fbUid) : null; }
 
@@ -585,7 +585,7 @@ function scheduleFsSync(){
       updated_at: new Date().toISOString()
     }, {merge:true})
     .then(()=> updateSyncStatus(true))
-    .catch(e=>{ console.error('[HCPL] Error sincronizando con Firestore:', e); updateSyncStatus(false, e.message); });
+    .catch(e=>{ console.error('[HCT] Error sincronizando con Firestore:', e); updateSyncStatus(false, e.message); });
   }, 600);
 }
 
@@ -607,7 +607,7 @@ async function loadFromFirestore(){
     updateSyncStatus(true);
     if(typeof renderPatients==='function') renderPatients();
   }catch(e){
-    console.error('[HCPL] Error cargando desde Firestore:', e);
+    console.error('[HCT] Error cargando desde Firestore:', e);
     updateSyncStatus(false, e.message);
     toast('No se pudo sincronizar con la base de datos: '+e.message,'error');
   }
@@ -621,7 +621,7 @@ function signInToFirebase(idToken){
     fbUid = userCred.user.uid;
     return loadFromFirestore();
   }).catch(e=>{
-    console.error('[HCPL] Error de autenticación Firebase:', e);
+    console.error('[HCT] Error de autenticación Firebase:', e);
     updateSyncStatus(false, e.message);
     toast('Sesión iniciada, pero la base de datos en la nube no está disponible: '+e.message,'warn');
   });
@@ -765,9 +765,17 @@ function updateUserUI() {
 // ═══════════════════════════════════════════════════════════
 // GIS INITIALIZATION
 // ═══════════════════════════════════════════════════════════
+// Client ID de Google precargado por la plataforma (identificador publico, no es un secreto).
+// Si esta seteado, el usuario NO ve la pantalla de "Configuracion inicial requerida".
+const DEFAULT_GOOGLE_CLIENT_ID = '182030313978-03ommo86k774hrqh7j4fb6ck7k8d9m1e.apps.googleusercontent.com';
 let gisReady = false;
 function initGIS() {
   const cfg = Store.getConfig();
+  // Semilla silenciosa: si no hay Client ID guardado, usar el precargado de la plataforma.
+  if (!cfg.google_client_id && DEFAULT_GOOGLE_CLIENT_ID) {
+    cfg.google_client_id = DEFAULT_GOOGLE_CLIENT_ID;
+    Store._setConfigLocal(cfg);
+  }
   if (!cfg.google_client_id) {
     document.getElementById('setupBox').style.display = '';
     document.getElementById('googleBtnDiv').style.display = 'none';
@@ -914,7 +922,7 @@ function renderPatients() {
       <div class="pc-actions">
         <button class="btn btn-outline-primary btn-sm" onclick="openPatient('${dni}')"><i class="bi bi-eye me-1"></i>Ver</button>
         <button class="btn btn-outline-secondary btn-sm" onclick="startConsultaFor('${dni}')"><i class="bi bi-clipboard-plus me-1"></i>Consulta</button>
-        <button class="btn btn-sm btn-outline-success" onclick="currentDni='${dni}';downloadHCPL()"><i class="bi bi-file-word me-1"></i>HCPL</button>
+        <button class="btn btn-sm btn-outline-success" onclick="currentDni='${dni}';downloadHCT()"><i class="bi bi-file-word me-1"></i>HCT</button>
         <button class="btn btn-sm btn-outline-danger ms-auto" onclick="deletePatient('${dni}')"><i class="bi bi-trash"></i></button>
       </div>
     </div>`;
@@ -936,7 +944,7 @@ function renderDetail(dni){
   if(!p) return;
   const id=p.identificacion;
   document.getElementById('detailTitle').textContent=`${id.apellido}, ${id.nombre}`;
-  document.getElementById('detailSub').textContent=`DNI ${formatDNI(dni)} — Historia Clínica Personal Longitudinal`;
+  document.getElementById('detailSub').textContent=`DNI ${formatDNI(dni)} — Historia Clínica Transversal`;
   const af=p.antecedentes_familiares||[],ap=p.antecedentes_personales||{};
   const med=p.medicacion_habitual||[],consultas=p.consultas||[],alergias=p.alergias||[];
   const agenda=p.agenda_controles||[];
@@ -1151,7 +1159,7 @@ function waitForDocx(ms=15000){
   });
 }
 
-async function generateHCPLBlob(dni){
+async function generateHCTBlob(dni){
   try{ await waitForDocx(); } catch(e){ toast(e.message,'error'); return null; }
   const{Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,Header,Footer,AlignmentType,BorderStyle,WidthType,ShadingType,PageNumber,TableLayoutType}=docx;
   const patients=Store.getPatients(),p=patients[dni]; if(!p) return null;
@@ -1206,9 +1214,9 @@ async function generateHCPLBlob(dni){
   if(!consultas.length) cBlocks.push(para('Sin consultas médicas registradas.'));
   const nombreCorto=`${id.apellido}, ${id.nombre} | DNI ${formatDNI(dni)}`;
   const creado=fechaAR(p.created_at)||hoy, actualizado=fechaAR(p.updated_at)||hoy;
-  const doc=new Document({sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1134,right:1134}}},headers:{default:new Header({children:[new Paragraph({children:[new TextRun({text:'HCPL — ',bold:true,size:18,color:AZUL}),new TextRun({text:nombreCorto,size:18,color:'555555'})],border:{bottom:{style:BorderStyle.SINGLE,size:4,color:AZUL,space:2}}})]})},footers:{default:new Footer({children:[new Paragraph({children:[new TextRun({text:'Página ',size:18,color:'888888'}),new TextRun({children:[PageNumber.CURRENT],size:18,color:'888888'}),new TextRun({text:' de ',size:18,color:'888888'}),new TextRun({children:[PageNumber.TOTAL_PAGES],size:18,color:'888888'})],alignment:AlignmentType.CENTER})]})},children:[
+  const doc=new Document({sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1134,right:1134}}},headers:{default:new Header({children:[new Paragraph({children:[new TextRun({text:'HCT — ',bold:true,size:18,color:AZUL}),new TextRun({text:nombreCorto,size:18,color:'555555'})],border:{bottom:{style:BorderStyle.SINGLE,size:4,color:AZUL,space:2}}})]})},footers:{default:new Footer({children:[new Paragraph({children:[new TextRun({text:'Página ',size:18,color:'888888'}),new TextRun({children:[PageNumber.CURRENT],size:18,color:'888888'}),new TextRun({text:' de ',size:18,color:'888888'}),new TextRun({children:[PageNumber.TOTAL_PAGES],size:18,color:'888888'})],alignment:AlignmentType.CENTER})]})},children:[
     new Paragraph({spacing:{before:2000,after:200}}),
-    new Paragraph({children:[new TextRun({text:'HISTORIA CLÍNICA PERSONAL LONGITUDINAL',bold:true,size:52,color:AZUL})],alignment:AlignmentType.CENTER,spacing:{after:200}}),
+    new Paragraph({children:[new TextRun({text:'HISTORIA CLÍNICA TRANSVERSAL',bold:true,size:52,color:AZUL})],alignment:AlignmentType.CENTER,spacing:{after:200}}),
     new Paragraph({children:[new TextRun({text:'Documento de Seguimiento Médico Integral',size:28,color:'555555',italics:true})],alignment:AlignmentType.CENTER,spacing:{after:600}}),
     new Paragraph({children:[new TextRun({text:`${id.apellido}, ${id.nombre}`,bold:true,size:36,color:AZUL})],alignment:AlignmentType.CENTER,spacing:{after:120}}),
     new Paragraph({children:[new TextRun({text:`DNI: ${formatDNI(dni)}`,size:26,color:'333333'})],alignment:AlignmentType.CENTER,spacing:{after:120}}),
@@ -1253,16 +1261,16 @@ async function generateHCPLBlob(dni){
 // ═══════════════════════════════════════════════════════════
 // DOWNLOAD + DRIVE
 // ═══════════════════════════════════════════════════════════
-async function downloadHCPL(dni){
+async function downloadHCT(dni){
   const target=dni||currentDni; if(!target){ toast('Seleccioná un paciente','warn'); return; }
-  toast('Generando HCPL...','info');
+  toast('Generando HCT...','info');
   try{
-    const blob=await generateHCPLBlob(target); if(!blob) return;
+    const blob=await generateHCTBlob(target); if(!blob) return;
     const p=Store.getPatients()[target];
-    const filename=`HCPL_${p.identificacion.apellido}_${p.identificacion.nombre}_${target}.docx`.replace(/\s+/g,'_');
+    const filename=`HCT_${p.identificacion.apellido}_${p.identificacion.nombre}_${target}.docx`.replace(/\s+/g,'_');
     const url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
-    toast('HCPL descargada: '+filename,'success');
+    toast('HCT descargada: '+filename,'success');
   }catch(e){ console.error(e); toast('Error: '+e.message,'error'); }
 }
 async function saveToDrive(){
@@ -1307,7 +1315,7 @@ async function saveToDrive(){
   } else if(!cfg.drive_folder_id){
     toast('Falta configurar la URL de la carpeta de Drive en Configuración','warn');
   }
-  await downloadHCPL(currentDni);
+  await downloadHCT(currentDni);
   if(cfg.drive_folder_url){ setTimeout(()=>{ window.open(cfg.drive_folder_url,'_blank'); },1200); }
 }
 async function findDriveFileId(name, folderId, token){
@@ -1321,9 +1329,9 @@ async function findDriveFileId(name, folderId, token){
 async function uploadToDriveAPI(dni,token,folderId){
   toast('Subiendo a Drive...','info');
   try{
-    const blob=await generateHCPLBlob(dni); if(!blob) return;
+    const blob=await generateHCTBlob(dni); if(!blob) return;
     const p=Store.getPatients()[dni];
-    const filename=`HCPL_${p.identificacion.apellido}_${p.identificacion.nombre}_${dni}.docx`.replace(/\s+/g,'_');
+    const filename=`HCT_${p.identificacion.apellido}_${p.identificacion.nombre}_${dni}.docx`.replace(/\s+/g,'_');
     const existingId = await findDriveFileId(filename, folderId, token);
     const form=new FormData();
     if(existingId){
@@ -1369,9 +1377,9 @@ async function uploadTestFile(folderId, token){
   try{
     const user = Store.getCurrentUser();
     const fecha = new Date().toLocaleString('es-AR');
-    const content = `HCPL Manager — Archivo de prueba de conexión a Google Drive\n\nFecha: ${fecha}\nUsuario: ${user?.email||'desconocido'}\nCarpeta (ID): ${folderId}\n\nSi ves este archivo en la carpeta de Drive configurada, la conexión OAuth y los permisos de escritura funcionan correctamente.\nPodés borrar este archivo, es solo de testeo.`;
+    const content = `HCT Manager — Archivo de prueba de conexión a Google Drive\n\nFecha: ${fecha}\nUsuario: ${user?.email||'desconocido'}\nCarpeta (ID): ${folderId}\n\nSi ves este archivo en la carpeta de Drive configurada, la conexión OAuth y los permisos de escritura funcionan correctamente.\nPodés borrar este archivo, es solo de testeo.`;
     const blob=new Blob([content],{type:'text/plain'});
-    const filename=`HCPL_test_conexion_${new Date().toISOString().replace(/[:.]/g,'-')}.txt`;
+    const filename=`HCT_test_conexion_${new Date().toISOString().replace(/[:.]/g,'-')}.txt`;
     const metadata={name:filename,mimeType:'text/plain',parents:[folderId]};
     const form=new FormData();
     form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}));
@@ -1429,7 +1437,7 @@ function updateDriveStatus(connected){
 function exportAllData(){
   const data={patients:Store.getPatients(),config:Store.getConfig(),allowed:Store.getAllowedUsers(),exported_at:new Date().toISOString()};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`HCPL_backup_${new Date().toISOString().split('T')[0]}.json`;a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`HCT_backup_${new Date().toISOString().split('T')[0]}.json`;a.click();
   toast('Backup exportado','success');
 }
 function importData(input){
