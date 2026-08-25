@@ -3,15 +3,16 @@
 > Este archivo lo lee Claude Code al inicio de cada sesión. Es el "onboarding" del proyecto.
 
 ## Qué es el proyecto
-Aplicación web de **Historia Clínica Transversal (HCT)** para la plataforma **soypaciente.ar** (de la consultora **LTN Sistemas**). Hoy es el MVP1: una app de un solo archivo `index.html` (HTML + CSS + JavaScript vanilla, **sin build step**), con Firebase.
+Aplicación web de **Historia Clínica Transversal (HCT)** para la plataforma **soypaciente.ar** (de la consultora **LTN Sistemas**). Hoy es el MVP1: una app de HTML + CSS + JavaScript vanilla, **sin build step**, dividida en `index.html` + `css/styles.css` + `js/app.js`, con Firebase.
 
 - **Stack:** Firebase Auth (Google Identity Services) + Cloud Firestore + Firebase App Check (reCAPTCHA v3). Bootstrap 5 y librería `docx` (cliente) por CDN.
 - **Hosting:** Firebase Hosting. Proyecto Firebase: `hcpl-manager-ddd87`. Dominio: `soypaciente.ar`.
 - **Repo/deploy:** este directorio (`D:\Git\desarrollo`), remoto `github.com/laguilaro/desarrollo`, rama `main`.
 
 ## Estructura
-- `index.html` — la app completa (todas las pantallas se muestran/ocultan con clases/estilos).
-- `HCPL_Managerv3.html` — **ESPEJO de index.html. REGLA: mantenerlo SIEMPRE idéntico a index.html.** Si editás uno, aplicá el mismo cambio al otro.
+- `index.html` — el marcado de la app (todas las pantallas se muestran/ocultan con clases/estilos); referencia a `css/styles.css` y `js/app.js`. Los `<script src="...">` de CDN (Bootstrap, Google Identity Services, Firebase, docx) van directamente en `index.html`, en el mismo orden en que se cargan.
+- `css/styles.css` — todo el CSS propio de la app (fuera de las hojas de estilo por CDN de Bootstrap/Bootstrap Icons/Google Fonts, que se linkean en `index.html`).
+- `js/app.js` — todo el JavaScript propio de la app (Firebase, Store, navegación, formularios, generación de .docx, Drive, etc.).
 - `firestore.rules` — reglas de seguridad de la base.
 - `firebase.json` — hosting (`"public":"."`) + headers de seguridad.
 - `.firebaserc` — proyecto por defecto (hcpl-manager-ddd87).
@@ -27,7 +28,7 @@ firebase deploy --only hosting
 Checklist de deploy: probar en el navegador → `git diff` → commit → `firebase deploy --only hosting` (o `git push`) → verificar en `https://soypaciente.ar` con Ctrl+Shift+R.
 
 ## Convenciones de código (importantes)
-- **Espejo:** `index.html` y `HCPL_Managerv3.html` deben quedar idénticos.
+- **Sin espejo:** ya no se mantiene una copia duplicada del HTML. Un solo `index.html`, con su CSS en `css/styles.css` y su JS en `js/app.js`.
 - **Anti-XSS (OWASP A03):** todo dato de usuario que se inyecte en `innerHTML` debe pasar por el helper `esc()` (ya existe en el código). Nunca interpolar datos crudos en HTML.
 - **Config de Firebase es pública, NO es secreto:** el objeto `firebaseConfig` (con `apiKey`) está pensado para viajar en el cliente; está bien que esté en `index.html`. Lo que NUNCA va al cliente ni al repo son **secretos reales**: la **clave secreta de reCAPTCHA** (va en la consola de Firebase → App Check) y cualquier **service account** (va en GitHub Secrets). La clave de sitio de reCAPTCHA (`APPCHECK_SITE_KEY`) sí es pública y va en el código.
 - **Firestore async:** usar `async/await`; loguear errores a consola, no exponer detalles de Firebase en la UI.
@@ -43,7 +44,6 @@ Checklist de deploy: probar en el navegador → `git diff` → commit → `fireb
 - Cumplir Ley 25.326 (Habeas Data) y OWASP Top 10.
 
 ## Al pedir cambios a Claude Code
-- Recordale mantener el **espejo** idéntico.
 - Pedile que **sanitice** cualquier dato de usuario que muestre en pantalla.
 - Antes de tocar reglas de Firestore, revisar que no rompan el aislamiento por usuario (o, en MVP2, el acceso por vínculo).
 - No proponer un build tool salvo que se decida explícitamente: por ahora se mantiene vanilla, sin build.
