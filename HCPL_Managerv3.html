@@ -669,7 +669,7 @@ function toast(msg, type='info') {
   const icons = { info:'info-circle', success:'check-circle', error:'x-circle', warn:'exclamation-circle' };
   const el = document.createElement('div');
   el.className = 'my-toast ' + type;
-  el.innerHTML = `<i class="bi bi-${icons[type]||'info-circle'}"></i> ${msg}`;
+  el.innerHTML = `<i class="bi bi-${icons[type]||'info-circle'}"></i> ${esc(msg)}`;
   document.getElementById('toastArea').appendChild(el);
   setTimeout(() => el.remove(), 3800);
 }
@@ -755,10 +755,10 @@ function updateUserUI() {
   document.getElementById('sbUserEmail').textContent = u.email || '';
   const avatarEl = document.getElementById('sbAvatarImg');
   if (u.picture) {
-    avatarEl.innerHTML = `<img src="${u.picture}" class="sb-avatar" referrerpolicy="no-referrer">`;
+    avatarEl.innerHTML = `<img src="${esc(u.picture)}" class="sb-avatar" referrerpolicy="no-referrer">`;
   } else {
     const initials = (u.name || u.email || '?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-    avatarEl.innerHTML = `<div class="sb-avatar-text">${initials}</div>`;
+    avatarEl.innerHTML = `<div class="sb-avatar-text">${esc(initials)}</div>`;
   }
 }
 
@@ -768,6 +768,8 @@ function updateUserUI() {
 // Client ID de Google precargado por la plataforma (identificador publico, no es un secreto).
 // Si esta seteado, el usuario NO ve la pantalla de "Configuracion inicial requerida".
 const DEFAULT_GOOGLE_CLIENT_ID = '182030313978-03ommo86k774hrqh7j4fb6ck7k8d9m1e.apps.googleusercontent.com';
+// Escapa HTML para prevenir XSS almacenado (OWASP A03) al inyectar datos de usuario en innerHTML.
+const esc = (s) => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let gisReady = false;
 function initGIS() {
   const cfg = Store.getConfig();
@@ -843,7 +845,7 @@ function renderAuthorizedUsers() {
   el.innerHTML = users.map((email, i) => `
     <div class="user-item">
       <i class="bi bi-person-circle text-primary" style="font-size:20px"></i>
-      <span class="u-email">${email}</span>
+      <span class="u-email">${esc(email)}</span>
       ${i === 0 ? '<span class="u-badge admin">Admin</span>' : '<span class="u-badge">Usuario</span>'}
       ${email !== (current && current.email) ? `<button class="btn btn-outline-danger btn-sm" onclick="removeAuthorizedUser('${email}')"><i class="bi bi-trash"></i></button>` : '<span class="badge bg-secondary" style="font-size:10px">Tú</span>'}
     </div>`).join('');
@@ -911,13 +913,13 @@ function renderPatients() {
     const lastConsult=consultas?p.consultas[consultas-1].fecha:'—';
     return `<div class="pc">
       <div class="pc-top">
-        <div class="pc-avatar">${initials}</div>
-        <div><div class="pc-name">${id.apellido}, ${id.nombre}</div><div class="pc-dni">DNI ${formatDNI(dni)}</div></div>
+        <div class="pc-avatar">${esc(initials)}</div>
+        <div><div class="pc-name">${esc(id.apellido)}, ${esc(id.nombre)}</div><div class="pc-dni">DNI ${formatDNI(dni)}</div></div>
       </div>
       <div class="pc-meta">
         <div class="pc-tag"><i class="bi bi-clipboard"></i> ${consultas} consulta${consultas!==1?'s':''}</div>
         <div class="pc-tag"><i class="bi bi-calendar3"></i> ${lastConsult!=='—'?lastConsult:'Sin consultas'}</div>
-        ${id.obra_social?`<div class="pc-tag"><i class="bi bi-heart-pulse"></i> ${id.obra_social}</div>`:''}
+        ${id.obra_social?`<div class="pc-tag"><i class="bi bi-heart-pulse"></i> ${esc(id.obra_social)}</div>`:''}
       </div>
       <div class="pc-actions">
         <button class="btn btn-outline-primary btn-sm" onclick="openPatient('${dni}')"><i class="bi bi-eye me-1"></i>Ver</button>
@@ -951,43 +953,43 @@ function renderDetail(dni){
   document.getElementById('detailContent').innerHTML=`
   <div class="ds"><div class="ds-head"><i class="bi bi-person-badge"></i> 1. Identificación del Paciente</div><div class="ds-body">
   <table class="it">
-    <tr><td>Nombre</td><td><strong>${id.apellido}, ${id.nombre}</strong></td></tr>
+    <tr><td>Nombre</td><td><strong>${esc(id.apellido)}, ${esc(id.nombre)}</strong></td></tr>
     <tr><td>DNI</td><td>${formatDNI(dni)}</td></tr>
     <tr><td>Fecha nacimiento</td><td>${id.fecha_nacimiento||'—'}</td></tr>
     <tr><td>Edad</td><td>${id.edad?id.edad+' años':'—'}</td></tr>
-    <tr><td>Grupo sanguíneo</td><td>${id.grupo_sanguineo||'—'}</td></tr>
-    <tr><td>Obra Social</td><td>${id.obra_social||'—'}</td></tr>
-    <tr><td>Teléfono</td><td>${id.telefono||'—'}</td></tr>
-    <tr><td>Email</td><td>${id.email||'—'}</td></tr>
-    <tr><td>Contacto emergencia</td><td>${id.contacto_emergencia||'—'}</td></tr>
-    <tr><td>Médico de cabecera</td><td>${id.medico_cabecera||'—'}</td></tr>
+    <tr><td>Grupo sanguíneo</td><td>${esc(id.grupo_sanguineo||'—')}</td></tr>
+    <tr><td>Obra Social</td><td>${esc(id.obra_social||'—')}</td></tr>
+    <tr><td>Teléfono</td><td>${esc(id.telefono||'—')}</td></tr>
+    <tr><td>Email</td><td>${esc(id.email||'—')}</td></tr>
+    <tr><td>Contacto emergencia</td><td>${esc(id.contacto_emergencia||'—')}</td></tr>
+    <tr><td>Médico de cabecera</td><td>${esc(id.medico_cabecera||'—')}</td></tr>
   </table></div></div>
   <div class="ds"><div class="ds-head"><i class="bi bi-clipboard2-pulse"></i> 2. Resumen Clínico Ejecutivo</div><div class="ds-body">
-    <div class="fl"><div class="fl-lbl">Diagnósticos activos</div><div>${(ap.enfermedades||[]).filter(e=>e.estado!=='Resuelto').map(e=>`<span class="tag-diag">${e.diagnostico}</span>`).join('')||'<span class="text-muted small">Sin diagnósticos</span>'}</div></div>
-    <div class="fl"><div class="fl-lbl">Alergias</div><div>${alergias.map(a=>`<span class="tag-diag" style="background:#FFF0F0;color:#C0392B">${a}</span>`).join('')||'<span class="text-muted small">Sin alergias</span>'}</div></div>
-    <div class="fl"><div class="fl-lbl">Medicación actual</div><div>${med.map(m=>`<span class="tag-med">${m.medicamento} ${m.dosis}</span>`).join('')||'<span class="text-muted small">Sin medicación</span>'}</div></div>
+    <div class="fl"><div class="fl-lbl">Diagnósticos activos</div><div>${(ap.enfermedades||[]).filter(e=>e.estado!=='Resuelto').map(e=>`<span class="tag-diag">${esc(e.diagnostico)}</span>`).join('')||'<span class="text-muted small">Sin diagnósticos</span>'}</div></div>
+    <div class="fl"><div class="fl-lbl">Alergias</div><div>${alergias.map(a=>`<span class="tag-diag" style="background:#FFF0F0;color:#C0392B">${esc(a)}</span>`).join('')||'<span class="text-muted small">Sin alergias</span>'}</div></div>
+    <div class="fl"><div class="fl-lbl">Medicación actual</div><div>${med.map(m=>`<span class="tag-med">${esc(m.medicamento)} ${esc(m.dosis)}</span>`).join('')||'<span class="text-muted small">Sin medicación</span>'}</div></div>
   </div></div>
   <div class="ds"><div class="ds-head"><i class="bi bi-diagram-3"></i> 3. Antecedentes Familiares</div><div class="ds-body">
-    ${af.length?`<table class="w-100" style="font-size:13px;border-collapse:collapse"><tr style="background:#F7F9FC"><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Familiar</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Condición</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Obs.</th></tr>${af.map(f=>`<tr style="border-bottom:1px solid #E2E8F0"><td style="padding:7px 10px">${f.familiar}</td><td style="padding:7px 10px">${f.enfermedad}</td><td style="padding:7px 10px;color:#6B7280">${f.observaciones||'—'}</td></tr>`).join('')}</table>`:'<p class="text-muted small mb-0">Sin antecedentes familiares.</p>'}
+    ${af.length?`<table class="w-100" style="font-size:13px;border-collapse:collapse"><tr style="background:#F7F9FC"><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Familiar</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Condición</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Obs.</th></tr>${af.map(f=>`<tr style="border-bottom:1px solid #E2E8F0"><td style="padding:7px 10px">${esc(f.familiar)}</td><td style="padding:7px 10px">${esc(f.enfermedad)}</td><td style="padding:7px 10px;color:#6B7280">${esc(f.observaciones||'—')}</td></tr>`).join('')}</table>`:'<p class="text-muted small mb-0">Sin antecedentes familiares.</p>'}
   </div></div>
   <div class="ds"><div class="ds-head"><i class="bi bi-capsule"></i> 5. Medicación Habitual</div><div class="ds-body">
-    ${med.length?`<table class="w-100" style="font-size:13px;border-collapse:collapse"><tr style="background:#F7F9FC"><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Medicamento</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Dosis</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Frecuencia</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Médico</th></tr>${med.map(m=>`<tr style="border-bottom:1px solid #E2E8F0"><td style="padding:7px 10px">${m.medicamento}</td><td style="padding:7px 10px">${m.dosis||'—'}</td><td style="padding:7px 10px">${m.frecuencia||'—'}</td><td style="padding:7px 10px;color:#6B7280">${m.medico||'—'}</td></tr>`).join('')}</table>`:'<p class="text-muted small mb-0">Sin medicación.</p>'}
+    ${med.length?`<table class="w-100" style="font-size:13px;border-collapse:collapse"><tr style="background:#F7F9FC"><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Medicamento</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Dosis</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Frecuencia</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Médico</th></tr>${med.map(m=>`<tr style="border-bottom:1px solid #E2E8F0"><td style="padding:7px 10px">${esc(m.medicamento)}</td><td style="padding:7px 10px">${esc(m.dosis||'—')}</td><td style="padding:7px 10px">${esc(m.frecuencia||'—')}</td><td style="padding:7px 10px;color:#6B7280">${esc(m.medico||'—')}</td></tr>`).join('')}</table>`:'<p class="text-muted small mb-0">Sin medicación.</p>'}
   </div></div>
   <div class="ds"><div class="ds-head"><i class="bi bi-stethoscope"></i> 7. Consultas Médicas (${consultas.length})</div><div class="ds-body">
     ${consultas.length?consultas.slice().reverse().map((c,i)=>`<div class="c-block">
       <div class="c-num">CONSULTA N° ${String(c.numero||(consultas.length-i)).padStart(3,'0')}</div>
-      <div class="c-date">${c.fecha} — ${c.especialidad||''} · ${c.profesional||''}</div>
+      <div class="c-date">${esc(c.fecha)} — ${esc(c.especialidad||'')} · ${esc(c.profesional||'')}</div>
       ${cf('Motivo',c.motivo)}${cf('Diagnóstico confirmado',c.diagnostico_confirmado||c.diagnostico_presuntivo)}
       ${cf('Síntomas',c.sintomas)}${cf('Examen físico',c.examen_fisico)}${cf('Tratamiento',c.tratamiento)}
-      ${c.medicacion&&c.medicacion.length?`<div class="fl"><div class="fl-lbl">Medicación</div><div>${c.medicacion.map(m=>`<span class="tag-med">${m.medicamento} ${m.dosis||''} ${m.frecuencia||''}</span>`).join('')}</div></div>`:''}
+      ${c.medicacion&&c.medicacion.length?`<div class="fl"><div class="fl-lbl">Medicación</div><div>${c.medicacion.map(m=>`<span class="tag-med">${esc(m.medicamento)} ${esc(m.dosis||'')} ${esc(m.frecuencia||'')}</span>`).join('')}</div></div>`:''}
       ${cf('Contraindicaciones',c.contraindicaciones)}${cf('Plan de seguimiento',c.plan_seguimiento)}${cf('Próximo control',c.fecha_proximo_control)}
     </div>`).join(''):'<p class="text-muted small mb-0">Sin consultas. <button class="btn btn-sm btn-primary" onclick="startConsulta()">Agregar primera consulta</button></p>'}
   </div></div>
   <div class="ds"><div class="ds-head"><i class="bi bi-calendar-check"></i> 9. Agenda de Controles</div><div class="ds-body">
-    ${agenda.length?`<table class="w-100" style="font-size:13px;border-collapse:collapse"><tr style="background:#F7F9FC"><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Especialidad</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Fecha</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Estado</th></tr>${agenda.map(a=>`<tr style="border-bottom:1px solid #E2E8F0"><td style="padding:7px 10px">${a.especialidad}</td><td style="padding:7px 10px">${a.fecha||'—'}</td><td style="padding:7px 10px"><span class="badge ${a.estado==='Realizado'?'bg-success':a.estado==='Reprogramado'?'bg-warning text-dark':'bg-primary'}">${a.estado||'Pendiente'}</span></td></tr>`).join('')}</table>`:'<p class="text-muted small mb-0">Sin controles agendados.</p>'}
+    ${agenda.length?`<table class="w-100" style="font-size:13px;border-collapse:collapse"><tr style="background:#F7F9FC"><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Especialidad</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Fecha</th><th style="padding:7px 10px;border-bottom:1px solid #E2E8F0;font-size:11px">Estado</th></tr>${agenda.map(a=>`<tr style="border-bottom:1px solid #E2E8F0"><td style="padding:7px 10px">${esc(a.especialidad)}</td><td style="padding:7px 10px">${esc(a.fecha||'—')}</td><td style="padding:7px 10px"><span class="badge ${a.estado==='Realizado'?'bg-success':a.estado==='Reprogramado'?'bg-warning text-dark':'bg-primary'}">${esc(a.estado||'Pendiente')}</span></td></tr>`).join('')}</table>`:'<p class="text-muted small mb-0">Sin controles agendados.</p>'}
   </div></div>`;
 }
-const cf=(label,val)=>(!val||val==='—'||val==='No especificado')?'':`<div class="fl"><div class="fl-lbl">${label}</div><div class="fl-val">${val}</div></div>`;
+const cf=(label,val)=>(!val||val==='—'||val==='No especificado')?'':`<div class="fl"><div class="fl-lbl">${label}</div><div class="fl-val">${esc(val)}</div></div>`;
 
 // ═══════════════════════════════════════════════════════════
 // NEW PATIENT FORM
@@ -1025,12 +1027,12 @@ function validateStep(n){
 function buildPreview(){
   const id=collectIdentificacion();
   document.getElementById('previewData').innerHTML=`<div class="alert alert-light border"><table class="it">
-    <tr><td>Paciente</td><td><strong>${id.apellido}, ${id.nombre}</strong></td></tr>
+    <tr><td>Paciente</td><td><strong>${esc(id.apellido)}, ${esc(id.nombre)}</strong></td></tr>
     <tr><td>DNI</td><td>${formatDNI(id.dni)}</td></tr>
     <tr><td>Antec. familiares</td><td>${collectTableRows('tbAF').length} registros</td></tr>
     <tr><td>Enfermedades</td><td>${collectTableRows('tbEnf').length} registros</td></tr>
     <tr><td>Medicación</td><td>${collectTableRows('tbMed').length} registros</td></tr>
-    <tr><td>Alergias</td><td>${alergiasList.length?alergiasList.join(', '):'—'}</td></tr>
+    <tr><td>Alergias</td><td>${alergiasList.length?esc(alergiasList.join(', ')):'—'}</td></tr>
   </table></div>`;
 }
 function saveNewPatient(){
@@ -1090,7 +1092,7 @@ function collectTableRows(tbodyId){
 }
 function addAlergia(){ const inp=document.getElementById('inputAlergia'),val=inp.value.trim(); if(!val) return; alergiasList.push(val); inp.value=''; renderAlergias(); }
 function removeAlergia(i){ alergiasList.splice(i,1); renderAlergias(); }
-function renderAlergias(){ document.getElementById('alergias-container').innerHTML=alergiasList.map((a,i)=>`<span class="badge bg-danger me-1 mb-1" style="font-size:12px">${a} <i class="bi bi-x" style="cursor:pointer" onclick="removeAlergia(${i})"></i></span>`).join(''); }
+function renderAlergias(){ document.getElementById('alergias-container').innerHTML=alergiasList.map((a,i)=>`<span class="badge bg-danger me-1 mb-1" style="font-size:12px">${esc(a)} <i class="bi bi-x" style="cursor:pointer" onclick="removeAlergia(${i})"></i></span>`).join(''); }
 
 // ═══════════════════════════════════════════════════════════
 // CONSULTATIONS
