@@ -177,7 +177,15 @@ body{background:var(--bg);margin:0;color:var(--text);}
 .btn-primary:hover{background:var(--primary);border-color:var(--primary);}
 .instructions-box{background:#F0F4F8;border-radius:8px;padding:14px;font-size:12.5px;line-height:1.7;}
 .instructions-box code{background:#dce8f7;border-radius:3px;padding:1px 4px;font-size:11.5px;}
-@media(max-width:768px){.sidebar{display:none;}.main{margin-left:0;}}
+.menu-toggle{display:none;position:fixed;top:12px;left:12px;z-index:1100;width:44px;height:44px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:22px;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;}
+.sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1040;}
+@media(max-width:768px){
+  .main{margin-left:0;padding-top:66px;}
+  .sidebar{transform:translateX(-100%);transition:transform .25s ease;box-shadow:2px 0 14px rgba(0,0,0,.25);z-index:1050;}
+  .sidebar.open{transform:translateX(0);}
+  .menu-toggle{display:flex;}
+  .sb-overlay.show{display:block;}
+}
 </style>
 </head>
 <body>
@@ -235,6 +243,8 @@ body{background:var(--bg);margin:0;color:var(--text);}
 <!-- ════════════════════════════════════════════
      SIDEBAR
 ════════════════════════════════════════════ -->
+<button id="menuToggle" class="menu-toggle" style="display:none" onclick="toggleSidebar()" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+<div id="sbOverlay" class="sb-overlay" onclick="toggleSidebar(false)"></div>
 <div class="sidebar" id="appSidebar" style="display:none">
   <div class="sb-brand">
     <div class="sb-logo">
@@ -314,7 +324,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
   <!-- NUEVA HISTORIA -->
   <div id="page-nueva-historia" class="page">
     <div class="ph">
-      <div><h1>Nueva Historia Clínica</h1><div class="sub">Complete los datos del paciente paso a paso</div></div>
+      <div><h1 id="wizardTitle">Nueva Historia Clínica</h1><div class="sub">Complete los datos del paciente paso a paso</div></div>
       <button class="btn btn-outline-secondary btn-sm" onclick="showPage('pacientes')"><i class="bi bi-arrow-left me-1"></i>Volver</button>
     </div>
     <div class="steps">
@@ -411,7 +421,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
           <div class="alert alert-info mb-4" style="font-size:13px"><i class="bi bi-info-circle me-2"></i>La historia se guardará localmente. Luego podés descargar o subir el .docx a Drive.</div>
           <div class="d-flex justify-content-between">
             <button type="button" class="btn btn-outline-secondary" onclick="goStep(4)"><i class="bi bi-arrow-left me-1"></i>Anterior</button>
-            <button type="button" class="btn btn-success" onclick="saveNewPatient()"><i class="bi bi-save me-1"></i>Guardar Historia Clínica</button>
+            <button type="button" id="btnGuardarHistoria" class="btn btn-success" onclick="saveNewPatient()"><i class="bi bi-save me-1"></i>Guardar Historia Clínica</button>
           </div>
         </div>
       </div>
@@ -424,6 +434,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
       <div><h1 id="detailTitle">Historia Clínica</h1><div class="sub" id="detailSub"></div></div>
       <div class="d-flex gap-2 flex-wrap">
         <button class="btn btn-outline-secondary btn-sm" onclick="showPage('pacientes')"><i class="bi bi-arrow-left me-1"></i>Volver</button>
+        <button class="btn btn-outline-warning btn-sm" onclick="editPatient(currentDni)"><i class="bi bi-pencil me-1"></i>Editar datos</button>
         <button class="btn btn-outline-primary btn-sm" onclick="startConsulta()"><i class="bi bi-clipboard-plus me-1"></i>Nueva Consulta</button>
         <button class="btn btn-primary btn-sm" onclick="downloadHCT()"><i class="bi bi-file-word me-1"></i>Descargar HCT</button>
         <button class="btn btn-success btn-sm" onclick="saveToDrive()"><i class="bi bi-google me-1"></i>Guardar en Drive</button>
@@ -547,6 +558,7 @@ body{background:var(--bg);margin:0;color:var(--text);}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 
 <script>
 // ═══════════════════════════════════════════════════════════
@@ -563,6 +575,13 @@ const firebaseConfig = {
 let fbAuth = null, fbDb = null, fbUid = null, fsSyncTimer = null;
 try{
   firebase.initializeApp(firebaseConfig);
+  // App Check (anti-abuso): impide que usen tu API de Firestore/Storage desde fuera de la app.
+  // INERTE hasta que pegues tu clave de sitio reCAPTCHA v3 y actives Enforce en Firebase Console.
+  const APPCHECK_SITE_KEY = '6LcAIJgtAAAAADD3pGjfVh4Pw53OXVXitxgX86XW'; // <-- pegar aca la clave de sitio (reCAPTCHA v3) de Firebase Console -> App Check
+  if (APPCHECK_SITE_KEY) {
+    try { firebase.appCheck().activate(APPCHECK_SITE_KEY, true); }
+    catch(e){ console.warn('[HCT] App Check no se pudo activar:', e); }
+  }
   fbAuth = firebase.auth();
   fbDb = firebase.firestore();
   // Si el navegador ya tenía una sesión de Firebase persistida (recarga de página), restaurarla sin pedir login de nuevo
@@ -661,6 +680,7 @@ let currentDni   = null;
 let accessToken  = null;
 let alergiasList = [];
 let currentStep  = 1;
+let editDni = null; // DNI en edición (null = alta nueva)
 
 // ═══════════════════════════════════════════════════════════
 // TOAST
@@ -731,10 +751,17 @@ function logout() {
   showLoginScreen();
 }
 
+function toggleSidebar(force){
+  const sb=document.getElementById('appSidebar'), ov=document.getElementById('sbOverlay');
+  const open=(typeof force==='boolean')?force:!sb.classList.contains('open');
+  sb.classList.toggle('open',open); ov.classList.toggle('show',open);
+}
 function showLoginScreen() {
   document.getElementById('login-screen').classList.remove('hidden');
   document.getElementById('appSidebar').style.display = 'none';
   document.getElementById('appMain').style.display = 'none';
+  document.getElementById('menuToggle').style.display = 'none';
+  toggleSidebar(false);
   document.getElementById('accessDeniedBox').style.display = 'none';
   initGIS();
 }
@@ -743,6 +770,7 @@ function showApp() {
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('appSidebar').style.display = '';
   document.getElementById('appMain').style.display = '';
+  document.getElementById('menuToggle').style.display = '';
   updateUserUI();
   updateDriveStatus(!!accessToken);
   renderPatients();
@@ -884,6 +912,7 @@ function showPage(page) {
   if (page==='nueva-historia') resetNewPatientForm();
   if (page==='configuracion') { loadConfig(); renderAuthorizedUsers(); }
   if (page==='detalle')        renderDetail(currentDni);
+  toggleSidebar(false);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -995,7 +1024,9 @@ const cf=(label,val)=>(!val||val==='—'||val==='No especificado')?'':`<div clas
 // NEW PATIENT FORM
 // ═══════════════════════════════════════════════════════════
 function resetNewPatientForm(){
-  currentStep=1; alergiasList=[];
+  currentStep=1; alergiasList=[]; editDni=null;
+  { const t=document.getElementById('wizardTitle'); if(t) t.textContent='Nueva Historia Clínica';
+    const b=document.getElementById('btnGuardarHistoria'); if(b) b.innerHTML='<i class="bi bi-save me-1"></i>Guardar Historia Clínica'; }
   document.getElementById('formNuevaHistoria')?.reset();
   ['tbAF','tbEnf','tbCir','tbInt','tbMed'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=''; });
   document.getElementById('alergias-container').innerHTML='';
@@ -1020,7 +1051,8 @@ function validateStep(n){
     const dni=document.getElementById('f_dni')?.value.trim();
     if(!ap||!nm||!dni){ toast('Apellido, nombre y DNI son obligatorios','error'); return false; }
     if(!/^\d{7,8}$/.test(dni)){ toast('El DNI debe tener 7 u 8 dígitos','error'); return false; }
-    if(Store.getPatients()[dni]){ toast('Ya existe una historia para ese DNI','error'); return false; }
+    if(!editDni && Store.getPatients()[dni]){ toast('Ya existe una historia para ese DNI','error'); return false; }
+    if(editDni && dni!==editDni && Store.getPatients()[dni]){ toast('Ya existe otra historia con ese DNI','error'); return false; }
   }
   return true;
 }
@@ -1034,6 +1066,35 @@ function buildPreview(){
     <tr><td>Medicación</td><td>${collectTableRows('tbMed').length} registros</td></tr>
     <tr><td>Alergias</td><td>${alergiasList.length?esc(alergiasList.join(', ')):'—'}</td></tr>
   </table></div>`;
+}
+function fillRows(tbodyId, rows, rowFn, mapFn){
+  const tb=document.getElementById(tbodyId); if(!tb) return;
+  rows.forEach(r=>{ tb.insertAdjacentHTML('beforeend', rowFn());
+    const tr=tb.lastElementChild, ins=tr.querySelectorAll('input,select');
+    mapFn(r).forEach((v,i)=>{ if(ins[i]) ins[i].value=(v==null?'':v); }); });
+}
+function editPatient(dni){
+  const p=Store.getPatients()[dni]; if(!p){ toast('No se encontró la historia','error'); return; }
+  resetNewPatientForm();
+  editDni=dni;
+  const id=p.identificacion||{}, set=(f,v)=>{ const el=document.getElementById(f); if(el) el.value=(v==null?'':v); };
+  set('f_apellido',id.apellido); set('f_nombre',id.nombre); set('f_dni',id.dni);
+  set('f_fnac',id.fecha_nacimiento); set('f_edad',id.edad); set('f_gsang',id.grupo_sanguineo);
+  set('f_obrasocial',id.obra_social); set('f_tel',id.telefono); set('f_email',id.email);
+  set('f_emergencia',id.contacto_emergencia); set('f_medcab',id.medico_cabecera);
+  alergiasList=Array.isArray(p.alergias)?[...p.alergias]:[]; renderAlergias();
+  const ap=p.antecedentes_personales||{};
+  fillRows('tbAF', p.antecedentes_familiares||[], rowAF, r=>[r.familiar,r.enfermedad,r.observaciones]);
+  fillRows('tbEnf', ap.enfermedades||[], rowEnf, r=>[r.diagnostico,r.fecha,r.estado]);
+  fillRows('tbCir', ap.cirugias||[], rowCir, r=>[r.procedimiento,r.fecha]);
+  fillRows('tbInt', ap.internaciones||[], rowInt, r=>[r.motivo,r.fecha,r.institucion]);
+  fillRows('tbMed', p.medicacion_habitual||[], rowMed, r=>[r.medicamento,r.dosis,r.frecuencia,r.medico]);
+  const t=document.getElementById('wizardTitle'); if(t) t.textContent='Editar Historia Clínica';
+  const b=document.getElementById('btnGuardarHistoria'); if(b) b.innerHTML='<i class="bi bi-save me-1"></i>Guardar cambios';
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+  document.querySelectorAll('.nav-link-sb').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-nueva-historia')?.classList.add('active');
+  toggleSidebar(false); goStep(1,true);
 }
 function saveNewPatient(){
   if(!validateStep(1)){ goStep(1); return; }
@@ -1050,9 +1111,21 @@ function saveNewPatient(){
     estudios:[],consultas:[],seguimiento_tratamientos:[],agenda_controles:[],
     created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
   };
-  const patients=Store.getPatients(); patients[id.dni]=patient; Store.savePatients(patients);
+  const patients=Store.getPatients();
+  if(editDni){
+    // EDICIÓN: preservar los registros clínicos ya cargados (no se pisan)
+    const ex=patients[editDni]||{};
+    patient.consultas=ex.consultas||[];
+    patient.estudios=ex.estudios||[];
+    patient.seguimiento_tratamientos=ex.seguimiento_tratamientos||[];
+    patient.agenda_controles=ex.agenda_controles||[];
+    patient.created_at=ex.created_at||patient.created_at;
+    if(id.dni!==editDni) delete patients[editDni]; // si cambió el DNI, se mueve el registro
+  }
+  patients[id.dni]=patient; Store.savePatients(patients);
+  const _modo=editDni?'actualizada':'creada'; editDni=null;
   currentDni=id.dni;
-  toast(`Historia de ${id.apellido}, ${id.nombre} creada`,'success');
+  toast(`Historia de ${id.apellido}, ${id.nombre} ${_modo}`,'success');
   openPatient(id.dni);
 }
 function collectIdentificacion(){
